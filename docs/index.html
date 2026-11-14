@@ -372,9 +372,32 @@
           <ul class="community-comments" id="community-comments"></ul>
           <button type="button" id="community-more" hidden>Load more comments</button>
         </section>
+        <section class="future community" aria-labelledby="sync-title">
+          <h3 id="sync-title">Save puzzle progress</h3>
+          <p>Sign in above to sync your data to your website account. Export a backup from a local page to transfer it here.</p>
+          <p id="sync-status" role="status">Not signed in. Progress stays in this browser.</p>
+          <div class="community-actions">
+            <button type="button" id="sync-export">Export backup</button>
+            <label for="sync-import">Import backup</label>
+            <input id="sync-import" type="file" accept=".json,application/json">
+          </div>
+          <div id="sync-conflict" hidden>
+            <p>The account and this browser have different progress. Choose which copy to use. The other copy is saved as a local backup.</p>
+            <div class="community-actions">
+              <button type="button" id="sync-use-browser">Use browser copy</button>
+              <button type="button" id="sync-use-account">Use account copy</button>
+            </div>
+          </div>
+          <button type="button" id="sync-retry" hidden>Retry syncing</button>
+          <div class="community-actions">
+            <label for="sync-recovery">Saved recovery copies</label>
+            <select id="sync-recovery"></select>
+            <button type="button" id="sync-recovery-export" disabled>Export recovery copy</button>
+          </div>
+        </section>
         <div class="future">
           <strong>Powered by Lichess.</strong>
-          <p id="puzzle-source-description">Puzzles are fetched from Lichess on demand. Puzzle numbers are derived from Lichess IDs and are not sequential. This is not a complete searchable database. Stats stay in this browser.</p>
+          <p id="puzzle-source-description">Puzzles are fetched from Lichess on demand. Puzzle numbers are derived from Lichess IDs and are not sequential. This is not a complete searchable database. Stats can sync when signed in.</p>
           <p><a class="source-link" href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener noreferrer">About the Lichess puzzle database</a></p>
         </div>
       </div>
@@ -383,7 +406,7 @@
       <div class="eyebrow">Your practice</div>
       <h2 class="section-heading" id="stats-title">Player stats</h2>
       <div class="stats-grid">
-        <div class="stat"><span>Your puzzle rating</span><strong id="player-rating">0</strong><small>Saved in this browser</small></div>
+        <div class="stat"><span>Your puzzle rating</span><strong id="player-rating">0</strong><small>Saved here; can sync when signed in</small></div>
         <div class="stat"><span>Answers tried</span><strong id="answer-count">0</strong><small>Includes earlier preview choices</small></div>
         <div class="stat"><span>Wrong answers</span><strong id="wrong-count">0</strong><small>Includes retries and preview</small></div>
         <div class="stat"><span>Puzzles solved</span><strong id="solved-count">0</strong><small>Unique Lichess puzzles</small></div>
@@ -561,6 +584,7 @@
     const puzzleStorageUrl = 'https://chess-puzzles.judedlloyd.workers.dev';
     let storageAvailable = true;
     let stats = { answers: 0, wrong: 0, solved: false, solvedIds: [], solvedAnalyses: [], trainingOutcomes: [], reasons: {}, streak: 0, categorySolved: [], rating: 0, ratingSolvedIds: [], ratingWrongIds: [], ratingHistory: [] };
+    const emptyStatsJSON = JSON.stringify(stats);
     let Chess, game, puzzle, puzzleSource, playerColor, selected, pendingPromotion;
     let solutionIndex = 0;
     let hintSquare = null;
@@ -654,6 +678,7 @@
         communityToken = null;
         communityAuthMessage = 'Your sign-in expired or was invalid. Please sign in again.';
         updateCommunityAuth();
+        stopProgressSync();
         communityComments.querySelectorAll('.comment-delete').forEach(button => button.remove());
       }
       communityStatus.textContent = error.message || 'Discussion is temporarily unavailable.';
@@ -756,6 +781,7 @@
     communitySignout.addEventListener('click', () => {
       communityToken = null;
       communityAuthMessage = '';
+      stopProgressSync();
       if (window.google?.accounts?.id) window.google.accounts.id.disableAutoSelect();
       resetCommunity(communityPuzzleId);
       communityForm.querySelector('button').disabled = false;
@@ -781,6 +807,7 @@
             }
             communityToken = response.credential;
             communityAuthMessage = '';
+            startProgressSync();
             resetCommunity(communityPuzzleId);
             communityForm.querySelector('button').disabled = false;
             loadCommunity();
@@ -836,6 +863,7 @@
       renderSiteTheme();
       try {
         localStorage.setItem(siteThemeKey, siteThemes[siteThemeIndex].id);
+        scheduleProgressSync();
         siteThemeStatus.textContent = '';
       } catch (error) {
         console.error('Unable to save website theme:', error);
@@ -856,6 +884,7 @@
     arrowColor.addEventListener('input', () => {
       try {
         localStorage.setItem(arrowColorKey, arrowColor.value);
+        scheduleProgressSync();
         arrowColorStatus.textContent = '';
       } catch (error) {
         console.error('Unable to save arrow colour:', error);
@@ -888,6 +917,7 @@
       renderBoardTheme();
       try {
         localStorage.setItem(boardThemeKey, boardThemes[boardThemeIndex].id);
+        scheduleProgressSync();
         boardThemeStatus.textContent = '';
       } catch (error) {
         console.error('Unable to save board theme:', error);
@@ -920,6 +950,7 @@
       renderPieceStyle();
       try {
         localStorage.setItem(pieceStyleKey, pieceStyles[pieceStyleIndex].id);
+        scheduleProgressSync();
         pieceStyleStatus.textContent = '';
       } catch (error) {
         console.error('Unable to save piece style:', error);
@@ -992,6 +1023,7 @@
     function saveSoundSettings() {
       try {
         localStorage.setItem(soundKey, JSON.stringify({ results: resultSounds.checked, moves: moveSounds.value !== 'off', moveStyle: moveSounds.value, volume: Number(soundVolume.value) }));
+        scheduleProgressSync();
         soundStatus.textContent = '';
       } catch (error) {
         console.error('Unable to save sound settings:', error);
@@ -1124,10 +1156,10 @@
       expandedRating.textContent = stats.rating.toLocaleString();
       renderRatingChart();
       progress.textContent = storageAvailable
-        ? 'Stats are saved in this browser on this device.'
+        ? 'Stats are saved in this browser and can sync when signed in.'
         : 'Stats cannot be saved in this browser; changes will be lost on reload.';
       historyNote.textContent = storageAvailable
-        ? 'Saved in this browser. Select a puzzle to see its analysis. Newest first.'
+        ? 'Saved in this browser; can sync when signed in. Select a puzzle to see its analysis. Newest first.'
         : 'History cannot be saved in this browser and will be lost on reload.';
       const openHistoryIds = new Set(Array.from(historyList.querySelectorAll('details[open]'), details => details.dataset.puzzleId));
       const analyses = new Map(stats.solvedAnalyses.map(item => [item.id, item.reasons]));
@@ -1352,6 +1384,7 @@
       if (storageAvailable) {
         try {
           localStorage.setItem(storageKey, JSON.stringify(stats));
+          scheduleProgressSync();
         } catch (error) {
           console.error('Unable to save puzzle stats:', error);
           storageAvailable = false;
@@ -1368,9 +1401,7 @@
         reasons.reduce((sum, reason) => sum + reason.percentage, 0) === 100;
     }
 
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved !== null) {
+    function parseSavedStats(saved) {
         const parsed = JSON.parse(saved);
         const validReasons = Array.from(reasonSelect.options, option => option.value);
         if (!parsed || !Number.isSafeInteger(parsed.answers) || parsed.answers < 0 ||
@@ -1422,11 +1453,401 @@
               reason !== '' && validReasons.includes(reason) && Number.isSafeInteger(count) && count > 0)) {
           throw new Error('Stored puzzle stats have an invalid format');
         }
-        stats = { ...parsed, solvedIds: parsed.solvedIds || [], solvedAnalyses: parsed.solvedAnalyses || [], trainingOutcomes: parsed.trainingOutcomes || [], streak: parsed.streak === undefined ? 0 : parsed.streak, categorySolved: parsed.categorySolved || [], rating: parsed.rating === undefined ? 0 : parsed.rating, ratingSolvedIds: parsed.ratingSolvedIds || [], ratingWrongIds: parsed.ratingWrongIds || [], ratingHistory: parsed.ratingHistory || [] };
-      }
+        return { ...parsed, solvedIds: parsed.solvedIds || [], solvedAnalyses: parsed.solvedAnalyses || [], trainingOutcomes: parsed.trainingOutcomes || [], streak: parsed.streak === undefined ? 0 : parsed.streak, categorySolved: parsed.categorySolved || [], rating: parsed.rating === undefined ? 0 : parsed.rating, ratingSolvedIds: parsed.ratingSolvedIds || [], ratingWrongIds: parsed.ratingWrongIds || [], ratingHistory: parsed.ratingHistory || [] };
+    }
+
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved !== null) stats = parseSavedStats(saved);
     } catch (error) {
       console.error('Unable to load puzzle stats:', error);
       storageAvailable = false;
+    }
+
+    const syncStatus = document.getElementById('sync-status');
+    const syncConflict = document.getElementById('sync-conflict');
+    const syncRetry = document.getElementById('sync-retry');
+    const syncMetaKey = 'chess-puzzles-sync-meta';
+    const syncSettingKeys = [siteThemeKey, boardThemeKey, pieceStyleKey, arrowColorKey, soundKey];
+    let syncGeneration = 0;
+    let syncTimer;
+    let syncPoll;
+    let syncRunning = false;
+    let syncPending = false;
+    let syncBlocked = false;
+    let syncChoice = null;
+    let applyingSync = false;
+
+    function currentSnapshot() {
+      return {
+        version: 1,
+        stats,
+        settings: Object.fromEntries(syncSettingKeys.map(key => [key, localStorage.getItem(key)])),
+        session: sessionStorage.getItem(puzzleSessionKey)
+      };
+    }
+
+    function assertStatsCurrent() {
+      const saved = localStorage.getItem(storageKey);
+      const savedStats = saved === null ? emptyStatsJSON : JSON.stringify(parseSavedStats(saved));
+      if (savedStats !== JSON.stringify(stats)) throw new Error('Progress changed in another tab. Reload this tab before syncing.');
+    }
+
+    function validateSnapshot(value) {
+      if (!value || value.version !== 1 || !value.settings || typeof value.settings !== 'object' ||
+          Array.isArray(value.settings) || (value.session !== null && typeof value.session !== 'string')) {
+        throw new Error('The saved progress has an invalid format.');
+      }
+      const cleanStats = parseSavedStats(JSON.stringify(value.stats));
+      const settings = {};
+      for (const key of syncSettingKeys) {
+        const item = value.settings[key];
+        if (item !== null && typeof item !== 'string') throw new Error('The saved settings have an invalid format.');
+        settings[key] = item;
+      }
+      if (settings[siteThemeKey] !== null && !siteThemes.some(item => item.id === settings[siteThemeKey])) throw new Error('Invalid saved website theme.');
+      if (settings[boardThemeKey] !== null && !boardThemes.some(item => item.id === settings[boardThemeKey])) throw new Error('Invalid saved board theme.');
+      if (settings[pieceStyleKey] !== null && !pieceStyles.some(item => item.id === settings[pieceStyleKey])) throw new Error('Invalid saved piece style.');
+      if (settings[arrowColorKey] !== null && !/^#[0-9a-f]{6}$/i.test(settings[arrowColorKey])) throw new Error('Invalid saved arrow colour.');
+      if (settings[soundKey] !== null) {
+        const sound = JSON.parse(settings[soundKey]);
+        if (!sound || typeof sound.results !== 'boolean' || typeof sound.moves !== 'boolean' ||
+            (sound.volume !== undefined && (!Number.isInteger(sound.volume) || sound.volume < 0 || sound.volume > 100)) ||
+            (sound.moveStyle !== undefined && (!Array.from(moveSounds.options).some(option => option.value === sound.moveStyle) ||
+              sound.moves !== (sound.moveStyle !== 'off')))) throw new Error('Invalid saved sound settings.');
+      }
+      if (value.session !== null) {
+        validateStoredPuzzle(JSON.parse(value.session));
+      }
+      return { version: 1, stats: cleanStats, settings, session: value.session };
+    }
+
+    async function snapshotHash(snapshot) {
+      const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function backupSnapshot(snapshot) {
+      const key = `chess-puzzles-sync-backup-${Date.now()}-${crypto.randomUUID()}`;
+      localStorage.setItem(key, JSON.stringify(snapshot));
+      renderRecoveryCopies();
+    }
+
+    function renderRecoveryCopies() {
+      const select = document.getElementById('sync-recovery');
+      const previous = select.value;
+      const keys = Object.keys(localStorage).filter(key => key.startsWith('chess-puzzles-sync-backup-')).sort().reverse();
+      select.replaceChildren();
+      for (const key of keys) {
+        const time = Number(key.slice('chess-puzzles-sync-backup-'.length).split('-')[0]);
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = new Date(time).toLocaleString();
+        select.appendChild(option);
+      }
+      if (keys.includes(previous)) select.value = previous;
+      document.getElementById('sync-recovery-export').disabled = keys.length === 0;
+    }
+
+    function downloadSnapshot(snapshot) {
+      const blob = new Blob([JSON.stringify({ format: 'chess-puzzles-backup', snapshot }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'chess-puzzles-backup.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function applySnapshot(snapshot) {
+      const clean = validateSnapshot(snapshot);
+      if (clean.session !== null && Chess) prepareStoredPuzzle(JSON.parse(clean.session));
+      const previous = Object.fromEntries([storageKey, ...syncSettingKeys].map(key => [key, localStorage.getItem(key)]));
+      const previousSession = sessionStorage.getItem(puzzleSessionKey);
+      applyingSync = true;
+      try {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(clean.stats));
+          for (const key of syncSettingKeys) {
+            if (clean.settings[key] === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, clean.settings[key]);
+          }
+          if (clean.session === null) sessionStorage.removeItem(puzzleSessionKey);
+          else sessionStorage.setItem(puzzleSessionKey, clean.session);
+        } catch (error) {
+          try {
+            for (const key of Object.keys(previous)) localStorage.removeItem(key);
+            for (const [key, value] of Object.entries(previous)) {
+              if (value !== null) localStorage.setItem(key, value);
+            }
+            if (previousSession === null) sessionStorage.removeItem(puzzleSessionKey);
+            else sessionStorage.setItem(puzzleSessionKey, previousSession);
+          } catch (rollbackError) {
+            console.error('Unable to restore browser data after a failed import:', rollbackError);
+            throw new Error('Browser storage failed. Restore your exported backup before continuing.');
+          }
+          throw error;
+        }
+        stats = clean.stats;
+        siteThemeIndex = siteThemes.findIndex(item => item.id === (clean.settings[siteThemeKey] || 'crimson'));
+        boardThemeIndex = boardThemes.findIndex(item => item.id === (clean.settings[boardThemeKey] || 'violet'));
+        pieceStyleIndex = pieceStyles.findIndex(item => item.id === (clean.settings[pieceStyleKey] || 'cburnett'));
+        arrowColor.value = clean.settings[arrowColorKey] || '#e53935';
+        const sound = clean.settings[soundKey] === null ? { results: true, moves: false, volume: 100 } : JSON.parse(clean.settings[soundKey]);
+        resultSounds.checked = sound.results;
+        moveSounds.value = sound.moveStyle === undefined ? (sound.moves ? 'tap' : 'off') : sound.moveStyle;
+        soundVolume.value = sound.volume === undefined ? 100 : sound.volume;
+        soundVolumeValue.textContent = `${soundVolume.value}%`;
+        renderSiteTheme();
+        renderBoardTheme();
+        renderPieceStyle();
+        renderStats();
+        if (clean.session !== null && Chess) {
+          clearTimeout(nextPuzzleTimer);
+          stopPuzzleClock();
+          clearArrows();
+          reasonForm.hidden = true;
+          failureAnalysis.hidden = true;
+          failureAnalysisList.replaceChildren();
+          ratingChange.textContent = '';
+          promotion.hidden = true;
+          cancelPromotion.hidden = true;
+          pendingPromotion = null;
+          if (!restorePuzzleSession()) throw new Error('The saved puzzle could not be restored.');
+        } else if (clean.session === null && Chess) {
+          loadPuzzle();
+        }
+      } finally {
+        applyingSync = false;
+      }
+    }
+
+    async function progressRequest(method, token, data) {
+      const response = await fetch(`${puzzleStorageUrl}/progress`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...(data ? { 'Content-Type': 'application/json' } : {}) },
+        ...(data ? { body: JSON.stringify(data) } : {})
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        const error = new Error(typeof body.error === 'string' ? body.error : 'Progress sync failed.');
+        error.status = response.status;
+        throw error;
+      }
+      return body;
+    }
+
+    function stopProgressSync() {
+      syncGeneration++;
+      clearTimeout(syncTimer);
+      clearInterval(syncPoll);
+      syncBlocked = false;
+      syncChoice = null;
+      syncConflict.hidden = true;
+      syncRetry.hidden = true;
+      syncStatus.textContent = 'Not signed in. Progress stays in this browser.';
+    }
+
+    function scheduleProgressSync() {
+      if (!communityToken || applyingSync || syncBlocked) return;
+      clearTimeout(syncTimer);
+      syncStatus.textContent = 'Changes pending. Keep this page open until syncing finishes.';
+      syncTimer = setTimeout(syncProgress, 2000);
+    }
+
+    function startProgressSync() {
+      stopProgressSync();
+      syncStatus.textContent = 'Connecting to your account…';
+      syncProgress();
+      syncPoll = setInterval(syncProgress, 30000);
+    }
+
+    async function syncProgress() {
+      if (!communityToken || syncBlocked || applyingSync) return;
+      if (syncRunning) { syncPending = true; return; }
+      syncRunning = true;
+      const generation = syncGeneration;
+      const token = communityToken;
+      try {
+        if (!storageAvailable || !puzzleSessionAvailable) throw new Error('Browser storage is unavailable. Progress cannot be synced safely.');
+        assertStatsCurrent();
+        const local = validateSnapshot(currentSnapshot());
+        const localHash = await snapshotHash(local);
+        const remote = await progressRequest('GET', token);
+        if (generation !== syncGeneration || syncBlocked) return;
+        if (!remote || typeof remote.account !== 'string' || !Number.isSafeInteger(remote.revision) ||
+            remote.revision < 0 || (remote.revision === 0) !== (remote.stats === null)) throw new Error('Invalid account progress response.');
+        if (localHash !== await snapshotHash(validateSnapshot(currentSnapshot()))) { syncPending = true; return; }
+        const savedMeta = localStorage.getItem(syncMetaKey);
+        const meta = savedMeta === null ? null : JSON.parse(savedMeta);
+        const cloud = remote.stats === null ? null : validateSnapshot(remote.stats);
+        const cloudHash = cloud === null ? null : await snapshotHash(cloud);
+        if (generation !== syncGeneration || syncBlocked) return;
+        if (localHash !== await snapshotHash(validateSnapshot(currentSnapshot()))) { syncPending = true; return; }
+        if (generation !== syncGeneration || syncBlocked) return;
+        const emptyBrowser = localStorage.getItem(storageKey) === null && syncSettingKeys.every(key => local.settings[key] === null);
+        if (cloudHash === localHash) {
+          localStorage.setItem(syncMetaKey, JSON.stringify({ account: remote.account, revision: remote.revision, hash: localHash }));
+        } else if (cloud && (emptyBrowser || (meta && meta.account === remote.account && meta.hash === localHash))) {
+          if (!emptyBrowser) backupSnapshot(local);
+          applySnapshot(cloud);
+          localStorage.setItem(syncMetaKey, JSON.stringify({ account: remote.account, revision: remote.revision, hash: cloudHash }));
+        } else if ((!cloud && (!meta || meta.account === remote.account)) ||
+                   (meta && meta.account === remote.account && meta.hash === cloudHash)) {
+          const result = await progressRequest('PUT', token, { revision: remote.revision, stats: local });
+          if (generation !== syncGeneration) return;
+          localStorage.setItem(syncMetaKey, JSON.stringify({ account: remote.account, revision: result.revision, hash: localHash }));
+          if (localHash !== await snapshotHash(validateSnapshot(currentSnapshot()))) syncPending = true;
+        } else {
+          syncBlocked = true;
+          syncChoice = { remote, cloud };
+          syncConflict.hidden = false;
+          document.getElementById('sync-use-account').hidden = !cloud;
+          syncStatus.textContent = 'Sync paused: choose which copy to keep.';
+          return;
+        }
+        syncRetry.hidden = true;
+        syncStatus.textContent = 'Puzzle data synced to your website account.';
+      } catch (error) {
+        if (generation !== syncGeneration) return;
+        console.error('Unable to sync puzzle progress:', error);
+        if (error.status === 401) {
+          communityToken = null;
+          communityAuthMessage = 'Your sign-in expired or was invalid. Please sign in again.';
+          updateCommunityAuth();
+          communityComments.querySelectorAll('.comment-delete').forEach(button => button.remove());
+          stopProgressSync();
+        }
+        syncStatus.textContent = error.status === 409
+          ? 'Progress changed on another device. Retry to compare both copies.'
+          : `Progress not synced: ${error.message}`;
+        syncRetry.hidden = false;
+      } finally {
+        syncRunning = false;
+        if (syncPending && communityToken && !syncBlocked) {
+          syncPending = false;
+          scheduleProgressSync();
+        }
+      }
+    }
+
+    async function resolveSyncConflict(useBrowser) {
+      if (!syncChoice || !communityToken || syncRunning) return;
+      const generation = syncGeneration;
+      const token = communityToken;
+      const choice = syncChoice;
+      syncRunning = true;
+      try {
+        const latest = await progressRequest('GET', token);
+        if (generation !== syncGeneration) return;
+        if (latest.account !== choice.remote.account || latest.revision !== choice.remote.revision) {
+          throw new Error('Account progress changed again. Retry to compare the latest copy.');
+        }
+        const local = validateSnapshot(currentSnapshot());
+        const localHash = await snapshotHash(local);
+        const selected = useBrowser ? local : choice.cloud;
+        if (!selected) throw new Error('There is no account copy to restore.');
+        backupSnapshot(useBrowser && choice.cloud ? choice.cloud : local);
+        const hash = await snapshotHash(selected);
+        if (generation !== syncGeneration) return;
+        if (!useBrowser && localHash !== await snapshotHash(validateSnapshot(currentSnapshot()))) {
+          throw new Error('Browser progress changed. Retry to compare the latest copy.');
+        }
+        if (generation !== syncGeneration) return;
+        let revision = latest.revision;
+        if (useBrowser) {
+          const result = await progressRequest('PUT', token, { revision, stats: selected });
+          revision = result.revision;
+        } else {
+          applySnapshot(selected);
+        }
+        if (generation !== syncGeneration) return;
+        localStorage.setItem(syncMetaKey, JSON.stringify({ account: latest.account, revision, hash }));
+        syncBlocked = false;
+        syncChoice = null;
+        syncConflict.hidden = true;
+        syncStatus.textContent = 'Puzzle data synced. The other copy is saved in this browser.';
+        scheduleProgressSync();
+      } catch (error) {
+        console.error('Unable to resolve progress conflict:', error);
+        syncStatus.textContent = `Could not resolve the conflict: ${error.message}`;
+        syncRetry.hidden = false;
+      } finally {
+        syncRunning = false;
+      }
+    }
+
+    document.getElementById('sync-use-browser').addEventListener('click', () => resolveSyncConflict(true));
+    document.getElementById('sync-use-account').addEventListener('click', () => resolveSyncConflict(false));
+    syncRetry.addEventListener('click', () => {
+      syncBlocked = false;
+      syncChoice = null;
+      syncConflict.hidden = true;
+      syncProgress();
+    });
+    document.getElementById('sync-export').addEventListener('click', () => {
+      try {
+        savePuzzleSession();
+        const snapshot = validateSnapshot(currentSnapshot());
+        downloadSnapshot(snapshot);
+        syncStatus.textContent = 'Backup download started. Keep the file private.';
+      } catch (error) {
+        console.error('Unable to export progress:', error);
+        syncStatus.textContent = `Backup failed: ${error.message}`;
+      }
+    });
+    document.getElementById('sync-recovery-export').addEventListener('click', () => {
+      try {
+        const saved = localStorage.getItem(document.getElementById('sync-recovery').value);
+        if (saved === null) throw new Error('The recovery copy is no longer available.');
+        downloadSnapshot(validateSnapshot(JSON.parse(saved)));
+        syncStatus.textContent = 'Recovery download started. Keep the file private.';
+      } catch (error) {
+        console.error('Unable to export recovery copy:', error);
+        syncStatus.textContent = `Recovery export failed: ${error.message}`;
+      }
+    });
+    document.getElementById('sync-import').addEventListener('change', async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        if (file.size > 1024 * 1024) throw new Error('The backup is too large.');
+        const backup = JSON.parse(await file.text());
+        if (!backup || backup.format !== 'chess-puzzles-backup') throw new Error('This is not a chess puzzle backup.');
+        const imported = validateSnapshot(backup.snapshot);
+        if (!confirm('Import this backup and replace progress in this browser? The current copy will be saved here as a backup.')) return;
+        assertStatsCurrent();
+        backupSnapshot(validateSnapshot(currentSnapshot()));
+        applySnapshot(imported);
+        syncStatus.textContent = 'Backup imported. Sign in to sync it to your account.';
+        if (communityToken) {
+          syncBlocked = false;
+          syncConflict.hidden = true;
+          syncProgress();
+        }
+      } catch (error) {
+        console.error('Unable to import progress:', error);
+        syncStatus.textContent = `Import failed: ${error.message}`;
+      } finally {
+        event.target.value = '';
+      }
+    });
+    window.addEventListener('storage', event => {
+      if (communityToken && (event.key === null || event.key === storageKey || syncSettingKeys.includes(event.key))) {
+        syncGeneration++;
+        syncBlocked = true;
+        syncConflict.hidden = true;
+        syncStatus.textContent = 'Progress changed in another tab. Reload this tab before syncing.';
+      }
+    });
+    try {
+      renderRecoveryCopies();
+    } catch (error) {
+      console.error('Unable to load recovery copies:', error);
+      syncStatus.textContent = 'Recovery copies could not be loaded from browser storage.';
     }
     renderStats();
 
@@ -1865,7 +2286,7 @@
       catalog = { base, shards: manifest.shards, total };
       renderCategoryProgress();
       document.getElementById('puzzle-source-description').textContent =
-        `${total.toLocaleString()} Lichess puzzles are stored in the catalog. Puzzle numbers are derived from Lichess IDs and are not sequential. Stats stay in this browser.`;
+        `${total.toLocaleString()} Lichess puzzles are stored in the catalog. Puzzle numbers are derived from Lichess IDs and are not sequential. Stats can sync when signed in.`;
     }
 
     async function loadStoredPuzzle() {
@@ -1984,6 +2405,7 @@
       if (!puzzleSessionAvailable) return;
       try {
         sessionStorage.removeItem(puzzleSessionKey);
+        scheduleProgressSync();
       } catch (error) {
         reportPuzzleSessionError(error);
       }
@@ -1998,6 +2420,7 @@
           elapsed: Math.max(0, performance.now() - puzzleStartedAt),
           theme: themeSelect.value, minimum: puzzleMinimum
         }));
+        scheduleProgressSync();
       } catch (error) {
         reportPuzzleSessionError(error);
       }
@@ -2016,17 +2439,7 @@
       renderBoard();
     }
 
-    function restorePuzzleSession() {
-      let raw;
-      try {
-        raw = sessionStorage.getItem(puzzleSessionKey);
-      } catch (error) {
-        reportPuzzleSessionError(error);
-        return false;
-      }
-      if (raw === null) return false;
-      try {
-        const saved = JSON.parse(raw);
+    function validateStoredPuzzle(saved) {
         if (!saved || saved.version !== 1 || !validPuzzleData(saved.puzzle) ||
             typeof saved.puzzle.fen !== 'string' ||
             (saved.puzzle.catalogShard !== undefined && (typeof saved.puzzle.catalogShard !== 'string' ||
@@ -2043,6 +2456,10 @@
             (saved.source !== null && (typeof saved.source !== 'object' || Array.isArray(saved.source)))) {
           throw new Error('Stored puzzle has an invalid format.');
         }
+    }
+
+    function prepareStoredPuzzle(saved) {
+        validateStoredPuzzle(saved);
         const restoredGame = new Chess(saved.puzzle.fen);
         const restoredColor = restoredGame.turn();
         for (const uci of saved.puzzle.solution.slice(0, saved.solutionIndex)) {
@@ -2052,6 +2469,21 @@
         if (restoredGame.turn() !== restoredColor || !restoredGame.moves({ verbose: true }).some(
           move => move.from + move.to + (move.promotion || '') === nextMove
         )) throw new Error('Stored puzzle has an invalid continuation.');
+        return { restoredGame, restoredColor };
+    }
+
+    function restorePuzzleSession() {
+      let raw;
+      try {
+        raw = sessionStorage.getItem(puzzleSessionKey);
+      } catch (error) {
+        reportPuzzleSessionError(error);
+        return false;
+      }
+      if (raw === null) return false;
+      try {
+        const saved = JSON.parse(raw);
+        const { restoredGame, restoredColor } = prepareStoredPuzzle(saved);
         game = restoredGame;
         puzzle = saved.puzzle;
         puzzleSource = saved.source;
