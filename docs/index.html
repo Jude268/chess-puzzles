@@ -33,10 +33,11 @@
     .header-profile-menu img { width: 30px; height: 30px; border: 1px solid var(--site-border, #34445d); border-radius: 50%; object-fit: cover; }
     .header-profile-name { max-width: 150px; overflow: hidden; color: #edf5ff; font-size: .8rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     .header-profile-chevron { color: #a7b6cb; font-size: .7rem; }
-    .header-profile-panel { position: absolute; z-index: 40; top: calc(100% + 10px); right: 0; display: grid; gap: 10px; width: min(300px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--site-border, #34445d); border-radius: 12px; background: var(--site-card-alt, #101727); box-shadow: 0 14px 34px #020711aa; }
+    .header-profile-panel { position: absolute; z-index: 40; top: calc(100% + 10px); right: 0; display: grid; gap: 10px; width: min(300px, calc(100vw - 32px)); max-height: min(80vh, 640px); overflow-y: auto; padding: 16px; border: 1px solid var(--site-border, #34445d); border-radius: 12px; background: var(--site-card-alt, #101727); box-shadow: 0 14px 34px #020711aa; }
     .header-profile-panel [hidden] { display: none !important; }
     .header-profile-panel p { margin: 0; color: #a7b6cb; font-size: .78rem; }
     .header-profile-panel a { color: var(--site-accent, #70e6f4); font-size: .82rem; }
+    .header-profile-panel label { color: #a7b6cb; font-size: .78rem; }
     .header-profile-panel button { width: 100%; margin: 0; padding: 9px 11px; font-size: .8rem; }
     .header-signin-panel { width: min(320px, calc(100vw - 32px)); }
     .header-signin-panel form { display: grid; gap: 10px; }
@@ -287,17 +288,27 @@
                 <span class="header-profile-chevron" aria-hidden="true">▼</span>
               </summary>
               <div class="header-profile-panel">
-                <strong>Account settings</strong>
-                <p>Signed in as <strong id="community-profile-account"></strong></p>
+                <strong id="community-profile-title">Account settings</strong>
+                <p id="community-profile-account-row">Signed in as <strong id="community-profile-account"></strong></p>
                 <p id="community-profile-status" role="status" hidden></p>
                 <a id="community-manage-google" href="https://myaccount.google.com/" target="_blank" rel="noopener noreferrer" hidden>Manage Google Account ↗</a>
                 <button type="button" id="community-reset-password" hidden>Reset password</button>
                 <p>Website progress sync: <strong id="header-sync-status">Waiting for sign-in…</strong></p>
+                <div id="sync-conflict" hidden>
+                  <p>The account and this browser have different progress. Choose which copy to use. The other copy is saved as a local backup.</p>
+                  <button type="button" id="sync-use-browser">Use browser copy</button>
+                  <button type="button" id="sync-use-account">Use account copy</button>
+                </div>
+                <button type="button" id="sync-retry" hidden>Retry syncing</button>
                 <button type="button" id="header-export-progress">Export progress backup</button>
                 <button type="button" id="header-import-progress">Import progress backup</button>
+                <label for="sync-recovery">Saved recovery copies</label>
+                <select id="sync-recovery"></select>
+                <button type="button" id="sync-recovery-export" disabled>Export recovery copy</button>
                 <button type="button" id="community-signout">Sign out</button>
               </div>
             </details>
+            <input id="sync-import" type="file" accept=".json,application/json" hidden>
           </div>
           <button type="button" id="header-rating" class="header-button" aria-label="Puzzle rating: 0. View rating history" aria-controls="rating-view" aria-expanded="false">Rating: 0</button>
           <button type="button" id="site-theme-button" class="header-button">Website: Crimson</button>
@@ -436,29 +447,6 @@
           </form>
           <ul class="community-comments" id="community-comments"></ul>
           <button type="button" id="community-more" hidden>Load more comments</button>
-        </section>
-        <section class="future community" aria-labelledby="sync-title">
-          <h3 id="sync-title">Save puzzle progress</h3>
-          <p>Sign in above with Google or email and password to sync your data to your website account. Export a backup from a local page to transfer it here.</p>
-          <p id="sync-status" role="status">Not signed in. Progress stays in this browser.</p>
-          <div class="community-actions">
-            <button type="button" id="sync-export">Export backup</button>
-            <label for="sync-import">Import backup</label>
-            <input id="sync-import" type="file" accept=".json,application/json">
-          </div>
-          <div id="sync-conflict" hidden>
-            <p>The account and this browser have different progress. Choose which copy to use. The other copy is saved as a local backup.</p>
-            <div class="community-actions">
-              <button type="button" id="sync-use-browser">Use browser copy</button>
-              <button type="button" id="sync-use-account">Use account copy</button>
-            </div>
-          </div>
-          <button type="button" id="sync-retry" hidden>Retry syncing</button>
-          <div class="community-actions">
-            <label for="sync-recovery">Saved recovery copies</label>
-            <select id="sync-recovery"></select>
-            <button type="button" id="sync-recovery-export" disabled>Export recovery copy</button>
-          </div>
         </section>
         <div class="future">
           <strong>Powered by Lichess.</strong>
@@ -696,8 +684,10 @@
     const communityProfile = document.getElementById('community-profile');
     const communityLiveLink = document.getElementById('community-live-link');
     const communityAvatar = document.getElementById('community-avatar');
+    const communityProfileTitle = document.getElementById('community-profile-title');
     const communityProfileName = document.getElementById('community-profile-name');
     const communityProfileAccount = document.getElementById('community-profile-account');
+    const communityProfileAccountRow = document.getElementById('community-profile-account-row');
     const communityProfileStatus = document.getElementById('community-profile-status');
     const communityManageGoogle = document.getElementById('community-manage-google');
     const communityResetPassword = document.getElementById('community-reset-password');
@@ -725,9 +715,14 @@
 
     function updateCommunityAuth() {
       const publishedSite = communityPublishedOrigins.has(location.origin);
+      const localFile = location.protocol === 'file:';
       communitySignInMenu.hidden = Boolean(communityToken) || !publishedSite;
       communityLiveLink.hidden = publishedSite || Boolean(communityToken);
-      communityProfile.hidden = !communityToken;
+      communityProfile.hidden = !communityToken && !localFile;
+      communityProfileTitle.textContent = communityToken ? 'Account settings' : 'Progress and backups';
+      communityProfileName.textContent = communityToken ? communityProfileName.textContent : 'Progress';
+      communityProfileAccountRow.hidden = !communityToken;
+      communitySignout.hidden = !communityToken;
       communityForm.hidden = !communityToken;
       communityLike.disabled = !communityToken || communityBusy || !communityCursor;
       communityProfileStatus.textContent = communityToken ? communityAuthMessage : '';
@@ -930,7 +925,7 @@
     communityRetry.addEventListener('click', () => loadCommunity());
     document.getElementById('header-export-progress').addEventListener('click', () => {
       communityProfile.open = false;
-      document.getElementById('sync-export').click();
+      exportProgressBackup();
     });
     document.getElementById('header-import-progress').addEventListener('click', () => {
       communityProfile.open = false;
@@ -1775,10 +1770,12 @@
       storageAvailable = false;
     }
 
-    const syncStatus = document.getElementById('sync-status');
     const headerSyncStatus = document.getElementById('header-sync-status');
     const syncConflict = document.getElementById('sync-conflict');
     const syncRetry = document.getElementById('sync-retry');
+    if (location.protocol === 'file:' && !communityToken) {
+      headerSyncStatus.textContent = 'Local only; sign in on the published site to sync.';
+    }
     const syncMetaKey = 'chess-puzzles-sync-meta';
     const syncSettingKeys = [siteThemeKey, boardThemeKey, pieceStyleKey, arrowColorKey, soundKey];
     let syncGeneration = 0;
@@ -1791,7 +1788,6 @@
     let applyingSync = false;
 
     function setSyncStatus(message) {
-      syncStatus.textContent = message;
       headerSyncStatus.textContent = message;
     }
 
@@ -2024,6 +2020,7 @@
           syncConflict.hidden = false;
           document.getElementById('sync-use-account').hidden = !cloud;
           setSyncStatus('Sync paused: choose which copy to keep.');
+          communityProfile.open = true;
           return;
         }
         syncRetry.hidden = true;
@@ -2101,7 +2098,7 @@
       syncConflict.hidden = true;
       syncProgress();
     });
-    document.getElementById('sync-export').addEventListener('click', () => {
+    function exportProgressBackup() {
       try {
         savePuzzleSession();
         const snapshot = validateSnapshot(currentSnapshot());
@@ -2111,7 +2108,7 @@
         console.error('Unable to export progress:', error);
         setSyncStatus(`Backup failed: ${error.message}`);
       }
-    });
+    }
     document.getElementById('sync-recovery-export').addEventListener('click', () => {
       try {
         const saved = localStorage.getItem(document.getElementById('sync-recovery').value);
