@@ -250,9 +250,10 @@
     @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .board-wrap { max-width: 700px; } .square, .promotion button { font-size: clamp(1.8rem, 9vw, 4.5rem); } }
     @media (max-width: 500px) { .header-inner { min-height: 64px; padding: 0 18px; } main { padding: 36px 16px 55px; } .intro { align-items: start; flex-direction: column; gap: 16px; } .board-wrap { padding: 12px; } .card { padding: 23px; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 500px) {
+      #community-signin-menu { position: static; }
       .header-signin-panel {
-        position: fixed;
-        top: max(64px, calc(env(safe-area-inset-top, 0px) + 12px));
+        position: absolute;
+        top: calc(100% + 10px);
         right: max(12px, env(safe-area-inset-right, 0px));
         left: max(12px, env(safe-area-inset-left, 0px));
         width: auto;
