@@ -13,7 +13,7 @@
     :root[data-board-theme="wood"] { --board-light: #f0d9b5; --board-dark: #a87550; --piece-white: #fff9e8; --piece-black: #302018; }
     :root[data-board-theme="violet"] { --board-light: #e2d9ed; --board-dark: #806b9a; --piece-white: #fffaff; --piece-black: #21172e; }
     body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 75% 4%, #202047 0, transparent 34%), radial-gradient(ellipse at 10% 45%, #0c2836 0, transparent 38%), #080d1a; color: #edf5ff; font-family: system-ui, sans-serif; line-height: 1.5; }
-    header { border-bottom: 1px solid #26314a; background: rgba(10, 15, 30, .88); }
+    header { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid #26314a; background: rgba(10, 15, 30, .92); backdrop-filter: blur(12px); }
     .header-inner { max-width: 1320px; min-height: 72px; margin: auto; padding: 8px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 12px; color: inherit; font-size: 1rem; font-weight: 800; letter-spacing: -.03em; text-decoration: none; }
     .brand-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #65dcec; border-radius: 10px; background: linear-gradient(140deg, #193e56, #33235e); color: #b9f8ff; box-shadow: 0 0 20px #49d9ee30; font-size: 1.5rem; }
@@ -23,6 +23,30 @@
     .header-button { width: auto; padding: 8px 12px; font-size: .8rem; }
     .header-theme-status { margin: 0; color: #c8d6e8; font-size: .75rem; }
     .header-theme-status:empty { display: none; }
+    .header-account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .header-account [hidden] { display: none !important; }
+    .header-profile { display: flex; align-items: center; gap: 8px; }
+    .header-profile-menu { position: relative; }
+    .header-profile-menu summary { display: flex; align-items: center; gap: 8px; max-width: 220px; padding: 5px 9px; border: 1px solid var(--site-border, #34445d); border-radius: 999px; background: var(--site-control, #1b2940); cursor: pointer; list-style: none; }
+    .header-profile-menu summary::-webkit-details-marker { display: none; }
+    .header-profile-menu summary:hover, .header-profile-menu summary:focus-visible { background: var(--site-hover, #243650); outline: 2px solid var(--site-accent, #70e6f4); outline-offset: 2px; }
+    .header-profile-menu img { width: 30px; height: 30px; border: 1px solid var(--site-border, #34445d); border-radius: 50%; object-fit: cover; }
+    .header-profile-name { max-width: 150px; overflow: hidden; color: #edf5ff; font-size: .8rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .header-profile-chevron { color: #a7b6cb; font-size: .7rem; }
+    .header-profile-panel { position: absolute; z-index: 40; top: calc(100% + 10px); right: 0; display: grid; gap: 10px; width: min(300px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--site-border, #34445d); border-radius: 12px; background: var(--site-card-alt, #101727); box-shadow: 0 14px 34px #020711aa; }
+    .header-profile-panel [hidden] { display: none !important; }
+    .header-profile-panel p { margin: 0; color: #a7b6cb; font-size: .78rem; }
+    .header-profile-panel a { color: var(--site-accent, #70e6f4); font-size: .82rem; }
+    .header-profile-panel button { width: 100%; margin: 0; padding: 9px 11px; font-size: .8rem; }
+    .header-signin-panel { width: min(320px, calc(100vw - 32px)); }
+    .header-signin-panel form { display: grid; gap: 10px; }
+    .header-signin-panel label { display: grid; gap: 5px; color: #c8d6e8; font-size: .78rem; }
+    .header-signin-panel input { width: 100%; margin: 0; padding: 9px 10px; border: 1px solid var(--site-border, #34445d); border-radius: 7px; background: var(--site-control, #1b2940); color: #edf5ff; }
+    .header-signin-panel [hidden] { display: none !important; }
+    .header-signin-panel .signin-secondary { border: 0; background: transparent; color: var(--site-accent, #70e6f4); text-decoration: underline; }
+    .header-account-status { margin: 0; color: #c8d6e8; font-size: .7rem; }
+    .header-account-status:empty { display: none; }
+    .header-buttons #community-live-link { align-self: center; border: 1px solid var(--site-border, #34445d); border-radius: 9px; background: var(--site-control, #1b2940); color: #edf5ff; text-decoration: none; }
     main { max-width: 1440px; margin: auto; padding: 52px 32px 75px; }
     .intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 35px; }
     .eyebrow { color: #70e6f4; font-size: .7rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
@@ -232,9 +256,53 @@
       <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">♞</span><span>CHESS PUZZLES<small>TRAIN YOUR THINKING</small></span></a>
       <div class="header-actions">
         <div class="header-buttons">
+          <div class="header-account">
+            <details class="header-profile-menu" id="community-signin-menu" hidden>
+              <summary id="community-signin-trigger" aria-label="Choose a sign-in method">
+                <span>Sign in</span>
+                <span class="header-profile-chevron" aria-hidden="true">▼</span>
+              </summary>
+              <div class="header-profile-panel header-signin-panel">
+                <strong>Choose how to sign in</strong>
+                <button type="button" id="community-signin-google">Continue with Google</button>
+                <button type="button" id="community-email-toggle">Use email and password</button>
+                <form id="community-email-form" hidden>
+                  <label>Email
+                    <input id="community-email" type="email" autocomplete="email" required>
+                  </label>
+                  <label>Password
+                    <input id="community-password" type="password" autocomplete="current-password" minlength="6" required>
+                  </label>
+                  <button type="submit" id="community-email-submit">Sign in</button>
+                  <button type="button" class="signin-secondary" id="community-email-mode">Create an account</button>
+                  <button type="button" class="signin-secondary" id="community-password-reset">Forgot password?</button>
+                </form>
+              </div>
+            </details>
+            <a id="community-live-link" class="header-button" href="https://jude268.github.io/chess-puzzles/" hidden>Open site to sign in</a>
+            <details class="header-profile-menu" id="community-profile" hidden>
+              <summary aria-label="Account and settings">
+                <img id="community-avatar" alt="" hidden>
+                <span class="header-profile-name" id="community-profile-name"></span>
+                <span class="header-profile-chevron" aria-hidden="true">▼</span>
+              </summary>
+              <div class="header-profile-panel">
+                <strong>Account settings</strong>
+                <p>Signed in as <strong id="community-profile-account"></strong></p>
+                <p id="community-profile-status" role="status" hidden></p>
+                <a id="community-manage-google" href="https://myaccount.google.com/" target="_blank" rel="noopener noreferrer" hidden>Manage Google Account ↗</a>
+                <button type="button" id="community-reset-password" hidden>Reset password</button>
+                <p>Website progress sync: <strong id="header-sync-status">Waiting for sign-in…</strong></p>
+                <button type="button" id="header-export-progress">Export progress backup</button>
+                <button type="button" id="header-import-progress">Import progress backup</button>
+                <button type="button" id="community-signout">Sign out</button>
+              </div>
+            </details>
+          </div>
           <button type="button" id="header-rating" class="header-button" aria-label="Puzzle rating: 0. View rating history" aria-controls="rating-view" aria-expanded="false">Rating: 0</button>
           <button type="button" id="site-theme-button" class="header-button">Website: Crimson</button>
         </div>
+        <p id="community-auth-status" class="header-account-status" role="status" aria-live="polite"></p>
         <p id="site-theme-status" class="header-theme-status" role="status"></p>
       </div>
     </div>
@@ -353,13 +421,10 @@
         </div>
         <section class="future community" aria-labelledby="community-title">
           <h3 id="community-title">Puzzle discussion</h3>
-          <p>Likes and comments are public. Sign in with Google to participate.</p>
+          <p>Likes and comments are public. Use your account in the page header to participate.</p>
           <div class="community-actions">
             <button type="button" id="community-like" disabled>Like · —</button>
-            <div id="community-google"></div>
-            <button type="button" id="community-signout" hidden>Sign out</button>
           </div>
-          <p id="community-auth-status"></p>
           <p id="community-status" role="status"></p>
           <button type="button" id="community-retry" hidden>Retry loading discussion</button>
           <form id="community-form" hidden>
@@ -374,7 +439,7 @@
         </section>
         <section class="future community" aria-labelledby="sync-title">
           <h3 id="sync-title">Save puzzle progress</h3>
-          <p>Sign in above to sync your data to your website account. Export a backup from a local page to transfer it here.</p>
+          <p>Sign in above with Google or email and password to sync your data to your website account. Export a backup from a local page to transfer it here.</p>
           <p id="sync-status" role="status">Not signed in. Progress stays in this browser.</p>
           <div class="community-actions">
             <button type="button" id="sync-export">Export backup</button>
@@ -568,6 +633,17 @@
     ];
     const traditionalPieceSets = new Set(['cburnett', 'chessnut', 'merida']);
     const pieceAssetsUrl = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@27c7f8d9fb1a04a2d8a23d8c3378a15e21ee9a54/public/piece';
+    const firebaseConfig = {
+      apiKey: 'AIzaSyCHD4sbrt1M2qHHlVkTB3l1KVhcAVKpHWI',
+      authDomain: 'chess-puzzles-20482.firebaseapp.com',
+      projectId: 'chess-puzzles-20482',
+      appId: '1:959839653208:web:792284be5b369c1f0f692d'
+    };
+    const communityPublishedOrigins = new Set([
+      'https://jude268.github.io',
+      'https://chess-puzzles-bh9.pages.dev'
+    ]);
+    const firebaseConfigured = Object.values(firebaseConfig).every(value => value && !value.startsWith('YOUR_'));
     const pieceStyleButton = document.getElementById('piece-style-button');
     const pieceStyleStatus = document.getElementById('piece-style-status');
     const soundKey = 'chess-puzzles-sound-settings';
@@ -608,7 +684,23 @@
     let puzzleMinimum = '';
 
     const communityLike = document.getElementById('community-like');
-    const communityGoogle = document.getElementById('community-google');
+    const communitySignInMenu = document.getElementById('community-signin-menu');
+    const communitySignInGoogle = document.getElementById('community-signin-google');
+    const communityEmailToggle = document.getElementById('community-email-toggle');
+    const communityEmailForm = document.getElementById('community-email-form');
+    const communityEmail = document.getElementById('community-email');
+    const communityPassword = document.getElementById('community-password');
+    const communityEmailSubmit = document.getElementById('community-email-submit');
+    const communityEmailMode = document.getElementById('community-email-mode');
+    const communityPasswordReset = document.getElementById('community-password-reset');
+    const communityProfile = document.getElementById('community-profile');
+    const communityLiveLink = document.getElementById('community-live-link');
+    const communityAvatar = document.getElementById('community-avatar');
+    const communityProfileName = document.getElementById('community-profile-name');
+    const communityProfileAccount = document.getElementById('community-profile-account');
+    const communityProfileStatus = document.getElementById('community-profile-status');
+    const communityManageGoogle = document.getElementById('community-manage-google');
+    const communityResetPassword = document.getElementById('community-reset-password');
     const communitySignout = document.getElementById('community-signout');
     const communityAuthStatus = document.getElementById('community-auth-status');
     const communityStatus = document.getElementById('community-status');
@@ -619,6 +711,10 @@
     const communityComments = document.getElementById('community-comments');
     const communityMore = document.getElementById('community-more');
     let communityToken = null;
+    let communityFirebaseUid = null;
+    let firebaseAuth;
+    let firebaseAuthSdk;
+    let emailAuthMode = 'signin';
     let communityAuthMessage = '';
     let communityPuzzleId = null;
     let communityEpoch = 0;
@@ -628,12 +724,57 @@
     let communityBusy = false;
 
     function updateCommunityAuth() {
-      communityGoogle.hidden = Boolean(communityToken);
-      communitySignout.hidden = !communityToken;
+      const publishedSite = communityPublishedOrigins.has(location.origin);
+      communitySignInMenu.hidden = Boolean(communityToken) || !publishedSite;
+      communityLiveLink.hidden = publishedSite || Boolean(communityToken);
+      communityProfile.hidden = !communityToken;
       communityForm.hidden = !communityToken;
       communityLike.disabled = !communityToken || communityBusy || !communityCursor;
-      communityAuthStatus.textContent = communityToken ? 'Signed in with Google. Your chosen display name will be public.' :
-        communityAuthMessage || (location.origin === 'https://jude268.github.io' ? '' : 'Google sign-in is available on the published website.');
+      communityProfileStatus.textContent = communityToken ? communityAuthMessage : '';
+      communityProfileStatus.hidden = !communityToken || !communityAuthMessage;
+      communityAuthStatus.textContent = communityToken ? '' :
+        communityAuthMessage || (publishedSite
+          ? firebaseConfigured ? '' : 'Sign-in is not configured yet. See the Firebase setup in DEPLOYMENT.md.'
+          : 'Sign-in is available on the published website.');
+      communitySignInGoogle.disabled = !firebaseAuth;
+      communityEmailToggle.disabled = !firebaseAuth;
+      communityEmailSubmit.disabled = !firebaseAuth;
+    }
+
+    function showFirebaseProfile(user) {
+      communityProfileName.textContent =
+        typeof user.displayName === 'string' && user.displayName.trim() ? user.displayName.trim() :
+        typeof user.email === 'string' && user.email.trim() ? user.email.trim() : 'Account';
+      communityProfileAccount.textContent =
+        typeof user.email === 'string' && user.email.trim() ? user.email.trim() : communityProfileName.textContent;
+      const picture = typeof user.photoURL === 'string' &&
+        /^https:\/\/(?:[a-z0-9-]+\.)*googleusercontent\.com(?:\/[^\s]*)?$/i.test(user.photoURL);
+      if (picture) {
+          communityAvatar.src = user.photoURL;
+          communityAvatar.hidden = false;
+      } else {
+        communityAvatar.removeAttribute('src');
+        communityAvatar.hidden = true;
+      }
+      const providers = new Set(user.providerData.map(provider => provider.providerId));
+      communityManageGoogle.hidden = !providers.has('google.com');
+      communityResetPassword.hidden = !providers.has('password');
+    }
+
+    function firebaseErrorMessage(error) {
+      const messages = {
+        'auth/account-exists-with-different-credential': 'That email already uses another sign-in method. Sign in with that method instead.',
+        'auth/email-already-in-use': 'An account already uses that email. Try signing in instead.',
+        'auth/invalid-credential': 'The email or password is incorrect.',
+        'auth/invalid-email': 'Enter a valid email address.',
+        'auth/network-request-failed': 'Could not reach the sign-in service. Check your connection and try again.',
+        'auth/operation-not-allowed': 'That sign-in method is not enabled in Firebase yet.',
+        'auth/popup-closed-by-user': 'The Google sign-in window was closed before finishing.',
+        'auth/too-many-requests': 'Too many attempts. Wait a little and try again.',
+        'auth/unauthorized-domain': 'This website is not authorized in the Firebase project.',
+        'auth/weak-password': 'Choose a stronger password.'
+      };
+      return messages[error.code] || error.message || 'Sign-in failed. Please try again.';
     }
 
     function resetCommunity(id = null) {
@@ -651,6 +792,19 @@
       communityRetry.hidden = true;
       communityStatus.textContent = '';
       updateCommunityAuth();
+    }
+
+    function expireCommunitySession(message) {
+      communityToken = null;
+      communityAuthMessage = message;
+      updateCommunityAuth();
+      stopProgressSync();
+      communityComments.querySelectorAll('.comment-delete').forEach(button => button.remove());
+      if (firebaseAuth && firebaseAuthSdk) {
+        firebaseAuthSdk.signOut(firebaseAuth).catch(error => {
+          console.error('Unable to end the expired sign-in session:', error);
+        });
+      }
     }
 
     async function communityRequest(path, options = {}) {
@@ -675,11 +829,7 @@
       if (epoch !== communityEpoch || error.name === 'AbortError') return;
       console.error('Puzzle discussion request failed:', error);
       if (error.status === 401) {
-        communityToken = null;
-        communityAuthMessage = 'Your sign-in expired or was invalid. Please sign in again.';
-        updateCommunityAuth();
-        stopProgressSync();
-        communityComments.querySelectorAll('.comment-delete').forEach(button => button.remove());
+        expireCommunitySession('Your sign-in expired or was invalid. Please sign in again.');
       }
       communityStatus.textContent = error.message || 'Discussion is temporarily unavailable.';
     }
@@ -778,48 +928,209 @@
     });
     communityMore.addEventListener('click', () => loadCommunity(true));
     communityRetry.addEventListener('click', () => loadCommunity());
-    communitySignout.addEventListener('click', () => {
-      communityToken = null;
-      communityAuthMessage = '';
-      stopProgressSync();
-      if (window.google?.accounts?.id) window.google.accounts.id.disableAutoSelect();
-      resetCommunity(communityPuzzleId);
-      communityForm.querySelector('button').disabled = false;
-      loadCommunity();
+    document.getElementById('header-export-progress').addEventListener('click', () => {
+      communityProfile.open = false;
+      document.getElementById('sync-export').click();
     });
-
-    function initializeCommunitySignIn() {
-      if (location.origin !== 'https://jude268.github.io') {
-        communityAuthStatus.textContent = 'Google sign-in is available on the published website.';
+    document.getElementById('header-import-progress').addEventListener('click', () => {
+      communityProfile.open = false;
+      document.getElementById('sync-import').click();
+    });
+    communityEmailToggle.addEventListener('click', () => {
+      communityEmailForm.hidden = !communityEmailForm.hidden;
+      communityEmailToggle.textContent = communityEmailForm.hidden ? 'Use email and password' : 'Hide email sign-in';
+      if (!communityEmailForm.hidden) communityEmail.focus();
+    });
+    communityEmailMode.addEventListener('click', () => {
+      emailAuthMode = emailAuthMode === 'signin' ? 'create' : 'signin';
+      communityEmailSubmit.textContent = emailAuthMode === 'signin' ? 'Sign in' : 'Create account';
+      communityEmailMode.textContent = emailAuthMode === 'signin' ? 'Create an account' : 'Already have an account? Sign in';
+      communityPassword.autocomplete = emailAuthMode === 'signin' ? 'current-password' : 'new-password';
+    });
+    communitySignInGoogle.addEventListener('click', async () => {
+      if (!firebaseAuth || !firebaseAuthSdk) return;
+      communitySignInMenu.open = false;
+      try {
+        await firebaseAuthSdk.signInWithPopup(firebaseAuth, new firebaseAuthSdk.GoogleAuthProvider());
+        communityAuthMessage = '';
+      } catch (error) {
+        console.error('Google sign-in failed:', error);
+        communityAuthMessage = firebaseErrorMessage(error);
+        updateCommunityAuth();
+      }
+    });
+    communityEmailForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!firebaseAuth || !firebaseAuthSdk) return;
+      communityEmailSubmit.disabled = true;
+      try {
+        if (emailAuthMode === 'create') {
+          const credential = await firebaseAuthSdk.createUserWithEmailAndPassword(
+            firebaseAuth, communityEmail.value.trim(), communityPassword.value
+          );
+          await firebaseAuthSdk.sendEmailVerification(credential.user);
+          await firebaseAuthSdk.signOut(firebaseAuth);
+          communityAuthMessage = 'Account created. Verify your email, then sign in.';
+          communitySignInMenu.open = false;
+        } else {
+          const credential = await firebaseAuthSdk.signInWithEmailAndPassword(
+            firebaseAuth, communityEmail.value.trim(), communityPassword.value
+          );
+          if (!credential.user.emailVerified) {
+            await firebaseAuthSdk.sendEmailVerification(credential.user);
+            await firebaseAuthSdk.signOut(firebaseAuth);
+            communityAuthMessage = 'Verify your email using the link we sent, then sign in again.';
+          } else {
+            communityAuthMessage = '';
+            communitySignInMenu.open = false;
+          }
+        }
+      } catch (error) {
+        console.error('Email sign-in failed:', error);
+        communityAuthMessage = firebaseErrorMessage(error);
+      } finally {
+        communityPassword.value = '';
+        communityEmailSubmit.disabled = false;
+        updateCommunityAuth();
+      }
+    });
+    communityPasswordReset.addEventListener('click', async () => {
+      if (!firebaseAuth || !firebaseAuthSdk) return;
+      const email = communityEmail.value.trim();
+      if (!email) {
+        communityAuthMessage = 'Enter your email address first to request a password reset.';
+        updateCommunityAuth();
+        communityEmail.focus();
         return;
       }
-      const script = document.createElement('script');
-      script.src = 'https://accounts.google.com/gsi/client';
-      script.async = true;
-      script.onload = () => {
-        window.google.accounts.id.initialize({
-          client_id: '675567030828-7sppebrm9600ovq72sp12o8n7a6bvb7i.apps.googleusercontent.com',
-          callback: response => {
-            if (!response.credential) {
-              communityAuthMessage = 'Google sign-in failed. Please try again.';
-              updateCommunityAuth();
-              return;
+      try {
+        await firebaseAuthSdk.sendPasswordResetEmail(firebaseAuth, email);
+        communityAuthMessage = 'If an account exists for that email, a password reset link has been sent.';
+      } catch (error) {
+        console.error('Password reset request failed:', error);
+        communityAuthMessage = firebaseErrorMessage(error);
+      }
+      updateCommunityAuth();
+    });
+    communityResetPassword.addEventListener('click', async () => {
+      const email = firebaseAuth?.currentUser?.email;
+      if (!firebaseAuth || !firebaseAuthSdk || !email) return;
+      try {
+        await firebaseAuthSdk.sendPasswordResetEmail(firebaseAuth, email);
+        communityAuthMessage = 'If a password account exists for that email, a reset link has been sent.';
+      } catch (error) {
+        console.error('Password reset request failed:', error);
+        communityAuthMessage = firebaseErrorMessage(error);
+      }
+      updateCommunityAuth();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (communityProfile.open && !communityProfile.contains(event.target)) communityProfile.open = false;
+      if (communitySignInMenu.open && !communitySignInMenu.contains(event.target)) communitySignInMenu.open = false;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        if (communityProfile.open) {
+          communityProfile.open = false;
+          communityProfile.querySelector('summary').focus();
+        }
+        if (communitySignInMenu.open) {
+          communitySignInMenu.open = false;
+          communitySignInMenu.querySelector('summary').focus();
+        }
+      }
+    });
+    communitySignout.addEventListener('click', async () => {
+      if (!firebaseAuth || !firebaseAuthSdk) return;
+      communityAuthMessage = '';
+      communityProfile.open = false;
+      try {
+        await firebaseAuthSdk.signOut(firebaseAuth);
+      } catch (error) {
+        console.error('Sign-out failed:', error);
+        communityAuthMessage = firebaseErrorMessage(error);
+        updateCommunityAuth();
+      }
+    });
+
+    async function initializeCommunitySignIn() {
+      if (!communityPublishedOrigins.has(location.origin)) {
+        updateCommunityAuth();
+        return;
+      }
+      if (!firebaseConfigured) {
+        communityAuthMessage = 'Add your Firebase web app settings to docs/index.html to enable sign-in.';
+        updateCommunityAuth();
+        return;
+      }
+      try {
+        const [appSdk, authSdk] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js')
+        ]);
+        const app = appSdk.initializeApp(firebaseConfig);
+        firebaseAuthSdk = authSdk;
+        firebaseAuth = authSdk.getAuth(app);
+        updateCommunityAuth();
+        authSdk.onIdTokenChanged(firebaseAuth, async user => {
+          const previousUid = communityFirebaseUid;
+          if (!user) {
+            communityFirebaseUid = null;
+            communityToken = null;
+            communityProfileName.textContent = '';
+            communityProfileAccount.textContent = '';
+            communityAvatar.removeAttribute('src');
+            communityAvatar.hidden = true;
+            communityManageGoogle.hidden = true;
+            communityResetPassword.hidden = true;
+            updateCommunityAuth();
+            if (previousUid !== null) {
+              stopProgressSync();
+              resetCommunity(communityPuzzleId);
+              communityForm.querySelector('button').disabled = false;
+              loadCommunity();
             }
-            communityToken = response.credential;
+            return;
+          }
+          communityFirebaseUid = user.uid;
+          if (user.providerData.some(provider => provider.providerId === 'password') && !user.emailVerified) {
+            communityToken = null;
+            if (previousUid !== user.uid) {
+              resetCommunity(communityPuzzleId);
+              communityForm.querySelector('button').disabled = false;
+              loadCommunity();
+            }
+            communityAuthMessage = 'Verify your email before using this account. Sign in again after verification.';
+            stopProgressSync();
+            updateCommunityAuth();
+            return;
+          }
+          try {
+            const token = await user.getIdToken();
+            if (firebaseAuth.currentUser !== user) return;
+            communityToken = token;
             communityAuthMessage = '';
-            startProgressSync();
-            resetCommunity(communityPuzzleId);
-            communityForm.querySelector('button').disabled = false;
-            loadCommunity();
+            showFirebaseProfile(user);
+            updateCommunityAuth();
+            if (previousUid !== user.uid) {
+              communitySignInMenu.open = false;
+              startProgressSync();
+              resetCommunity(communityPuzzleId);
+              communityForm.querySelector('button').disabled = false;
+              loadCommunity();
+            }
+          } catch (error) {
+            console.error('Unable to get the Firebase sign-in token:', error);
+            communityToken = null;
+            communityAuthMessage = firebaseErrorMessage(error);
+            updateCommunityAuth();
           }
         });
-        window.google.accounts.id.renderButton(communityGoogle, { theme: 'outline', size: 'large', text: 'signin_with' });
-      };
-      script.onerror = () => {
-        communityAuthMessage = 'Google sign-in could not load. Please try again later.';
+      } catch (error) {
+        console.error('Firebase Authentication could not initialize:', error);
+        communityAuthMessage = `Sign-in could not initialize: ${firebaseErrorMessage(error)}`;
         updateCommunityAuth();
-      };
-      document.head.appendChild(script);
+      }
     }
     initializeCommunitySignIn();
 
@@ -1465,6 +1776,7 @@
     }
 
     const syncStatus = document.getElementById('sync-status');
+    const headerSyncStatus = document.getElementById('header-sync-status');
     const syncConflict = document.getElementById('sync-conflict');
     const syncRetry = document.getElementById('sync-retry');
     const syncMetaKey = 'chess-puzzles-sync-meta';
@@ -1477,6 +1789,11 @@
     let syncBlocked = false;
     let syncChoice = null;
     let applyingSync = false;
+
+    function setSyncStatus(message) {
+      syncStatus.textContent = message;
+      headerSyncStatus.textContent = message;
+    }
 
     function currentSnapshot() {
       return {
@@ -1648,19 +1965,19 @@
       syncChoice = null;
       syncConflict.hidden = true;
       syncRetry.hidden = true;
-      syncStatus.textContent = 'Not signed in. Progress stays in this browser.';
+      setSyncStatus('Not signed in. Progress stays in this browser.');
     }
 
     function scheduleProgressSync() {
       if (!communityToken || applyingSync || syncBlocked) return;
       clearTimeout(syncTimer);
-      syncStatus.textContent = 'Changes pending. Keep this page open until syncing finishes.';
+      setSyncStatus('Changes pending. Keep this page open until syncing finishes.');
       syncTimer = setTimeout(syncProgress, 2000);
     }
 
     function startProgressSync() {
       stopProgressSync();
-      syncStatus.textContent = 'Connecting to your account…';
+      setSyncStatus('Connecting to your account…');
       syncProgress();
       syncPoll = setInterval(syncProgress, 30000);
     }
@@ -1706,24 +2023,20 @@
           syncChoice = { remote, cloud };
           syncConflict.hidden = false;
           document.getElementById('sync-use-account').hidden = !cloud;
-          syncStatus.textContent = 'Sync paused: choose which copy to keep.';
+          setSyncStatus('Sync paused: choose which copy to keep.');
           return;
         }
         syncRetry.hidden = true;
-        syncStatus.textContent = 'Puzzle data synced to your website account.';
+        setSyncStatus('Puzzle data synced to your website account.');
       } catch (error) {
         if (generation !== syncGeneration) return;
         console.error('Unable to sync puzzle progress:', error);
         if (error.status === 401) {
-          communityToken = null;
-          communityAuthMessage = 'Your sign-in expired or was invalid. Please sign in again.';
-          updateCommunityAuth();
-          communityComments.querySelectorAll('.comment-delete').forEach(button => button.remove());
-          stopProgressSync();
+          expireCommunitySession('Your sign-in expired or was invalid. Please sign in again.');
         }
-        syncStatus.textContent = error.status === 409
+        setSyncStatus(error.status === 409
           ? 'Progress changed on another device. Retry to compare both copies.'
-          : `Progress not synced: ${error.message}`;
+          : `Progress not synced: ${error.message}`);
         syncRetry.hidden = false;
       } finally {
         syncRunning = false;
@@ -1769,11 +2082,11 @@
         syncBlocked = false;
         syncChoice = null;
         syncConflict.hidden = true;
-        syncStatus.textContent = 'Puzzle data synced. The other copy is saved in this browser.';
+        setSyncStatus('Puzzle data synced. The other copy is saved in this browser.');
         scheduleProgressSync();
       } catch (error) {
         console.error('Unable to resolve progress conflict:', error);
-        syncStatus.textContent = `Could not resolve the conflict: ${error.message}`;
+        setSyncStatus(`Could not resolve the conflict: ${error.message}`);
         syncRetry.hidden = false;
       } finally {
         syncRunning = false;
@@ -1793,10 +2106,10 @@
         savePuzzleSession();
         const snapshot = validateSnapshot(currentSnapshot());
         downloadSnapshot(snapshot);
-        syncStatus.textContent = 'Backup download started. Keep the file private.';
+        setSyncStatus('Backup download started. Keep the file private.');
       } catch (error) {
         console.error('Unable to export progress:', error);
-        syncStatus.textContent = `Backup failed: ${error.message}`;
+        setSyncStatus(`Backup failed: ${error.message}`);
       }
     });
     document.getElementById('sync-recovery-export').addEventListener('click', () => {
@@ -1804,10 +2117,10 @@
         const saved = localStorage.getItem(document.getElementById('sync-recovery').value);
         if (saved === null) throw new Error('The recovery copy is no longer available.');
         downloadSnapshot(validateSnapshot(JSON.parse(saved)));
-        syncStatus.textContent = 'Recovery download started. Keep the file private.';
+        setSyncStatus('Recovery download started. Keep the file private.');
       } catch (error) {
         console.error('Unable to export recovery copy:', error);
-        syncStatus.textContent = `Recovery export failed: ${error.message}`;
+        setSyncStatus(`Recovery export failed: ${error.message}`);
       }
     });
     document.getElementById('sync-import').addEventListener('change', async event => {
@@ -1822,7 +2135,7 @@
         assertStatsCurrent();
         backupSnapshot(validateSnapshot(currentSnapshot()));
         applySnapshot(imported);
-        syncStatus.textContent = 'Backup imported. Sign in to sync it to your account.';
+        setSyncStatus('Backup imported. Sign in to sync it to your account.');
         if (communityToken) {
           syncBlocked = false;
           syncConflict.hidden = true;
@@ -1830,7 +2143,7 @@
         }
       } catch (error) {
         console.error('Unable to import progress:', error);
-        syncStatus.textContent = `Import failed: ${error.message}`;
+        setSyncStatus(`Import failed: ${error.message}`);
       } finally {
         event.target.value = '';
       }
@@ -1840,14 +2153,14 @@
         syncGeneration++;
         syncBlocked = true;
         syncConflict.hidden = true;
-        syncStatus.textContent = 'Progress changed in another tab. Reload this tab before syncing.';
+        setSyncStatus('Progress changed in another tab. Reload this tab before syncing.');
       }
     });
     try {
       renderRecoveryCopies();
     } catch (error) {
       console.error('Unable to load recovery copies:', error);
-      syncStatus.textContent = 'Recovery copies could not be loaded from browser storage.';
+      setSyncStatus('Recovery copies could not be loaded from browser storage.');
     }
     renderStats();
 
