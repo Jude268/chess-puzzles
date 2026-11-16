@@ -18,6 +18,8 @@
     .brand { display: flex; align-items: center; gap: 12px; color: inherit; font-size: 1rem; font-weight: 800; letter-spacing: -.03em; text-decoration: none; }
     .brand-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #65dcec; border-radius: 10px; background: linear-gradient(140deg, #193e56, #33235e); color: #b9f8ff; box-shadow: 0 0 20px #49d9ee30; font-size: 1.5rem; }
     .brand small { display: block; color: #8c9db8; font-size: .6rem; font-weight: 700; letter-spacing: .14em; }
+    .online-count { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid #28543e; border-radius: 999px; background: #10251c; color: #c4f5d6; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+    .online-count-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #39d477; box-shadow: 0 0 9px #39d477aa; }
     .header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .header-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
     .header-button { width: auto; padding: 8px 12px; font-size: .8rem; }
@@ -249,12 +251,27 @@
     :root[data-site-theme="crimson"] .rating-chart { background: radial-gradient(ellipse at 50% 30%, #70273a80, transparent 70%), #1a0b12; }
     @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .board-wrap { max-width: 700px; } .square, .promotion button { font-size: clamp(1.8rem, 9vw, 4.5rem); } }
     @media (max-width: 500px) { .header-inner { min-height: 64px; padding: 0 18px; } main { padding: 36px 16px 55px; } .intro { align-items: start; flex-direction: column; gap: 16px; } .board-wrap { padding: 12px; } .card { padding: 23px; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 500px) {
+      #community-signin-menu { position: static; }
+      .header-signin-panel {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: max(12px, env(safe-area-inset-right, 0px));
+        left: max(12px, env(safe-area-inset-left, 0px));
+        width: auto;
+        max-width: 320px;
+        max-height: calc(100vh - max(64px, calc(env(safe-area-inset-top, 0px) + 12px)) - max(12px, env(safe-area-inset-bottom, 0px)));
+        max-height: calc(100dvh - max(64px, calc(env(safe-area-inset-top, 0px) + 12px)) - max(12px, env(safe-area-inset-bottom, 0px)));
+        margin: 0 auto;
+      }
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="header-inner">
       <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">♞</span><span>CHESS PUZZLES<small>TRAIN YOUR THINKING</small></span></a>
+      <span class="online-count" role="status" aria-live="polite"><span class="online-count-dot" aria-hidden="true"></span><span id="online-count-label">Loading online players</span></span>
       <div class="header-actions">
         <div class="header-buttons">
           <div class="header-account">
@@ -646,6 +663,8 @@
       digital: { frequency: 880, type: 'square' }
     };
     const puzzleStorageUrl = 'https://chess-puzzles.judedlloyd.workers.dev';
+    const onlineCountLabel = document.getElementById('online-count-label');
+    let onlineCountRequestInFlight = false;
     let storageAvailable = true;
     let stats = { answers: 0, wrong: 0, solved: false, solvedIds: [], solvedAnalyses: [], trainingOutcomes: [], reasons: {}, streak: 0, categorySolved: [], rating: 0, ratingSolvedIds: [], ratingWrongIds: [], ratingHistory: [] };
     const emptyStatsJSON = JSON.stringify(stats);
@@ -819,6 +838,41 @@
       }
       return data;
     }
+
+    async function refreshOnlinePlayerCount() {
+      if (!communityPublishedOrigins.has(location.origin)) {
+        onlineCountLabel.textContent = 'Online count on published site';
+        return;
+      }
+      if (onlineCountRequestInFlight) return;
+      onlineCountRequestInFlight = true;
+      try {
+        const playerIdKey = 'chess-puzzles-online-player-id';
+        let playerId = localStorage.getItem(playerIdKey);
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(playerId || '')) {
+          playerId = crypto.randomUUID();
+          localStorage.setItem(playerIdKey, playerId);
+        }
+        const response = await fetch(`${puzzleStorageUrl}/presence`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: playerId
+        });
+        const data = await response.json();
+        if (!response.ok || !Number.isSafeInteger(data.online) || data.online < 0) {
+          throw new Error(data.error || 'Online player count request failed.');
+        }
+        onlineCountLabel.textContent = `${data.online.toLocaleString()} players online`;
+      } catch (error) {
+        console.error('Unable to update online players count:', error);
+        onlineCountLabel.textContent = 'Online count unavailable';
+      } finally {
+        onlineCountRequestInFlight = false;
+      }
+    }
+
+    refreshOnlinePlayerCount();
+    window.setInterval(refreshOnlinePlayerCount, 30000);
 
     function communityError(error, epoch) {
       if (epoch !== communityEpoch || error.name === 'AbortError') return;
